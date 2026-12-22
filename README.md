@@ -18,8 +18,8 @@ This is an unofficial personal project, not made or endorsed by Anthropic.
 1. Clone the repo somewhere it can stay, because the applet runs `server.py` from there:
 
    ```sh
-   git clone https://github.com/rynhardt406-spec/claude-usage.git
-   cd claude-usage
+   git clone https://github.com/rynhardt406-spec/claude-usage-indecator-linux-mint.git
+   cd claude-usage-indecator-linux-mint
    ./install.sh
    ```
 
