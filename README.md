@@ -54,3 +54,7 @@ Everything stays on your computer. The server only listens on `127.0.0.1`, and n
 ## Uninstall
 
 Remove the applet from your panel, then delete `~/.local/share/cinnamon/applets/claude-usage@local`, the `statusLine` setting and this folder.
+
+## License
+
+[MIT](LICENSE)
