@@ -1,0 +1,7 @@
+{
+    "uuid": "claude-usage@local",
+    "name": "Claude Usage",
+    "description": "Claude plan limits left; click for reset times and open sessions",
+    "icon": "utilities-system-monitor",
+    "max-instances": 1
+}

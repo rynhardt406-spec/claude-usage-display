@@ -1,0 +1,7 @@
+# Your own usage data, written by statusline.py
+/contexts/
+/rate_limits.json
+*.tmp
+# Local backups
+/old/
+__pycache__/

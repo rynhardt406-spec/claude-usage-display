@@ -1,0 +1,15 @@
+/* Claude orange on charcoal */
+.claude-label { color: #d97757; font-weight: bold; }
+.claude-label-crit { color: #ff6166; font-weight: bold; }
+.claude-panel { padding: 12px 14px; margin: 4px; spacing: 12px; background-color: #262624; border: 1px solid #d97757; border-radius: 12px; color: #faf9f5; }
+.claude-scroll { max-height: 640px; }
+.claude-list { spacing: 10px; }
+.claude-head { color: #d97757; font-weight: bold; }
+.claude-name { color: #faf9f5; font-weight: bold; }
+.claude-big { color: #faf9f5; font-weight: bold; font-size: 1.4em; }
+.claude-text { color: #faf9f5; }
+.claude-muted { color: #b0aea5; font-size: 0.9em; }
+.claude-item { spacing: 4px; }
+.claude-row { spacing: 8px; }
+.claude-track { background-color: #533528; border-radius: 3px; height: 6px; }
+.claude-fill { border-radius: 3px; height: 6px; }

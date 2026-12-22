@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude usage</title>
+<link rel="icon" href="data:,">
+<style>
+/* Claude orange, on Claude's warm cream (light) or charcoal (dark). */
+:root{color-scheme:light;--orange:#d97757;--on-orange:#141413;--card:#faf9f5;--ink:#141413;--ink2:#6b6860;--line:#e8e2d9;--track:#f3d9ce;--fill:var(--orange);--warn:#e0a526;--crit:#c02626}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--card:#262624;--ink:#faf9f5;--ink2:#b0aea5;--line:#3d3b37;--track:#533528;--crit:#e5484d}}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;overflow:hidden}
+body{color:var(--ink);font:12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none}
+/* Closed: just a pill. */
+.pill{display:flex;align-items:center;gap:8px;width:max-content;height:26px;padding:0 11px;border-radius:13px;background:var(--orange);color:var(--on-orange);white-space:nowrap}
+.pill.crit{background:#c02626;color:#fff}
+.pill b{font-weight:700}
+/* Open: the full details. */
+.panel{width:280px;max-height:420px;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--orange);border-radius:12px}
+.panel>.row{padding:12px 14px 8px}
+/* Only this part scrolls: the scrollbar would otherwise sit on top of the close button. */
+.body{overflow-y:auto;min-height:0;padding:0 14px 12px;display:grid;gap:12px}
+.body>*{min-width:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}
+.head{color:var(--orange);font-weight:700}
+.close{padding:0 4px;margin:-2px -4px;font-size:16px;line-height:1;color:var(--ink2)}.close:hover{color:var(--ink)}
+.big{font-size:20px;font-weight:600;line-height:1.15}.big small{font-size:12px;font-weight:400;color:var(--ink2)}
+.name{font-weight:600}
+.muted{color:var(--ink2)}
+.bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin:4px 0 5px}
+.bar i{display:block;height:100%;border-radius:3px}
+.sessions{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:9px}
+.sessions>*{min-width:0}
+.title{overflow:hidden;text-overflow:ellipsis}
+.sessions .bar{height:4px;margin:3px 0 4px}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script>
+const names = {five_hour: '5-hour limit', seven_day: 'Weekly limit'};
+let limits = null, sessions = [], online = true, open = false;
+function el(tag, cls, text, ...kids) {
+  const n = document.createElement(tag);
+  n.className = cls; n.textContent = text; n.append(...kids); return n;
+}
+const short = n => n < 1000 ? String(n) : Math.round(n / 1000) + 'K';
+const status = s => s === 'busy' ? '● Working' : s ? s[0].toUpperCase() + s.slice(1) : '';
+function sessionList() {
+  const busy = sessions.filter(s => s.status === 'busy').length;
+  return el('section', 'sessions', '',
+    el('div', 'row', '', el('span', 'name', `${sessions.length} open session${sessions.length === 1 ? '' : 's'}`), el('span', 'muted', `${busy} working`)),
+    ...sessions.map(s => {
+      const pct = s.tokens != null && s.limit ? Math.min(100, Math.round(s.tokens / s.limit * 100)) : null;
+      const fill = el('i', '', '');
+      fill.style.cssText = `width:${pct || 0}%;background:var(${pct >= 90 ? '--crit' : pct >= 75 ? '--warn' : '--fill'})`;
+      const size = s.tokens == null ? 'No replies yet' : short(s.tokens) + (s.limit ? ` of ${short(s.limit)}` : ' tokens') + ' context';
+      const row = el('div', 'session', '',
+        el('div', 'row', '', el('span', 'title', s.name), el('strong', '', pct == null ? '–' : (s.estimated ? '~' : '') + pct + '%')),
+        el('div', 'bar', '', fill),
+        el('div', 'row muted', '', el('span', '', size), el('span', '', (s.app ? 'App · ' : '') + status(s.status))));
+      row.title = s.name + (s.model ? ` (${s.model})` : '');
+      return row;
+    }));
+}
+const ago = s => s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
+const limitKeys = () => Object.keys(names).filter(k => limits && limits[k] && limits[k].used_percentage != null);
+function pill() {
+  if (!online) return [el('span', '', 'Usage offline')];
+  const keys = limitKeys();
+  if (!keys.length) return [el('span', '', 'Claude usage')];
+  return [...keys.map(k => el('span', '', k === 'five_hour' ? '5h ' : 'Week ', el('b', '', left(k) + '%'))), el('span', '', 'left')];
+}
+// Percent left; a limit whose reset time has passed is full again.
+function left(k) {
+  const {used_percentage, resets_at} = limits[k];
+  return resets_at && resets_at <= Date.now() / 1000 ? 100 : 100 - Math.min(100, Math.round(used_percentage));
+}
+function render() {
+  const main = document.getElementById('main');
+  const scrolled = main.querySelector('.body')?.scrollTop || 0;
+  main.className = open ? 'panel' : online && limitKeys().some(k => left(k) <= 10) ? 'pill crit' : 'pill';
+  main.replaceChildren(...(open ? [el('div', 'row', '', el('span', 'head', 'Claude usage'), el('span', 'close', '×')), el('div', 'body', '', ...details())] : pill()));
+  if (open) main.querySelector('.body').scrollTop = scrolled;
+  const {width, height} = main.getBoundingClientRect();
+  tell({type: 'size', w: Math.ceil(width), h: Math.ceil(height), expanded: open});
+}
+function details() {
+  const now = Date.now() / 1000;
+  if (!online) return [el('div', 'muted', 'Disconnected. Open Claude Usage'), el('div', 'muted', 'again with start.sh.')];
+  const keys = limitKeys();
+  if (!keys.length) return [el('div', 'muted', 'Limits appear after the next reply'), sessionList()];
+  const age = now - limits.captured_at;
+  return [...keys.map(k => {
+    const {used_percentage, resets_at} = limits[k], over = resets_at && resets_at <= now;
+    const used = Math.min(100, Math.round(used_percentage));
+    const fill = el('i', '', '');
+    fill.style.cssText = `width:${over ? 0 : used}%;background:var(${used >= 90 ? '--crit' : used >= 75 ? '--warn' : '--fill'})`;
+    const when = resets_at && new Date(resets_at * 1000).toLocaleString('en', {...(k === 'seven_day' && {weekday: 'short'}), hour: 'numeric', minute: '2-digit'});
+    const note = over ? 'Updates on next reply' : when ? `Resets ${when}` : '';
+    // Limits only change hands when Claude Code replies, so say when they are old.
+    const right = over ? '' : `${used}% used` + (age > 600 ? ` · ${ago(age)} ago` : '');
+    return el('section', 'limit', '',
+      el('div', 'row', '', el('span', 'name', names[k]), over ? el('span', 'big', 'Reset') : el('span', 'big', `${100 - used}%`, el('small', '', ' left'))),
+      el('div', 'bar', '', fill),
+      el('div', 'row muted', '', el('span', '', note), el('span', '', right)));
+  }), sessionList()];
+}
+// widget.py listens for these; in a normal browser tab they do nothing.
+let lastSize = '';
+function tell(msg) {
+  const text = JSON.stringify(msg);
+  if (msg.type === 'size') { if (text === lastSize) return; lastSize = text; }
+  window.webkit?.messageHandlers?.widget?.postMessage(text);
+}
+addEventListener('click', e => {
+  if (e.target.closest?.('.close')) return tell({type: 'close'});
+  open = !open;
+  render();
+});
+(async function poll() {
+  try {
+    const r = await fetch('/status');
+    if (!r.ok) throw Error(r.status);
+    ({limits, sessions} = await r.json()); online = true;
+  } catch (e) { online = false; console.error(e); }
+  render();
+  setTimeout(poll, 2000);
+})();
+</script>
+</body>
+</html>
